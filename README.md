@@ -42,6 +42,21 @@ lisible de 320 px à 900 px de large.
   referrerpolicy="no-referrer-when-downgrade"></iframe>
 ```
 
+### Forcer la langue
+
+La page choisit sa langue dans cet ordre : le paramètre `?lang=` de l'adresse,
+puis le choix précédent du visiteur, puis la langue du navigateur, puis le français.
+
+Pour que la page néerlandaise du site affiche directement l'outil en néerlandais,
+il suffit d'ajouter le paramètre à l'adresse de l'iframe :
+
+```
+src="https://fdssit.github.io/calculateur-energie/?lang=nl"
+```
+
+Et `?lang=fr` sur la page française. Une valeur inconnue est ignorée.
+Les boutons FR / NL restent actifs : le visiteur peut toujours changer.
+
 ### Ajuster la hauteur automatiquement (recommandé)
 
 La hauteur de la page varie beaucoup : quelques centaines de pixels avant le calcul,

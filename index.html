@@ -725,8 +725,16 @@ function reportHeight(){
   ["from","to"].forEach(id=>{ $("#"+id).min=BOUNDS[0]; $("#"+id).max=BOUNDS[1]; });
   $("#from").value=BOUNDS[0]; $("#to").value=BOUNDS[1];
 
+  /* Langue, par ordre de priorité :
+     1. le paramètre ?lang=fr|nl de l'adresse — c'est la page qui héberge l'iframe
+        qui impose sa langue, elle prime sur tout le reste ;
+     2. le choix fait précédemment par le visiteur ;
+     3. la langue du navigateur ; 4. le français. */
+  let forced="";
+  try{ forced=(new URLSearchParams(location.search).get("lang")||"").slice(0,2).toLowerCase(); }catch(e){}
   const stored=(()=>{ try{ return localStorage.getItem("lang"); }catch(e){ return null; } })();
-  LANG = stored || ((navigator.language||"fr").slice(0,2).toLowerCase()==="nl" ? "nl" : "fr");
+  LANG = (forced==="nl"||forced==="fr") ? forced
+       : stored || ((navigator.language||"fr").slice(0,2).toLowerCase()==="nl" ? "nl" : "fr");
   applyLang();
 
   $("#btn-fr").addEventListener("click",()=>setLang("fr"));
