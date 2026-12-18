@@ -379,9 +379,18 @@ drop.addEventListener("drop", e => handleFile(e.dataTransfer.files[0]));
 
 $("#load-live").addEventListener("click", async () => {
   try{
-    const r = await fetch("../donnees.json", {cache:"no-store"});
-    if(!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
-    const d = await r.json();
+    /* les prix vivent dans le depot de donnees, voisin de celui-ci */
+    const urls = ["../../calculateur-energie-donnees/donnees.json", "../donnees.json"];
+    let d = null, last = "";
+    for(const u of urls){
+      try{
+        const r = await fetch(u, {cache:"no-store"});
+        if(!r.ok){ last = "HTTP " + r.status; continue; }
+        const j = await r.json();
+        if(j && Array.isArray(j.mois) && j.mois.length){ d = j; break; }
+      }catch(err){ last = err.message || String(err); }
+    }
+    if(!d) throw new Error("fichier introuvable (" + (last || "aucune source") + ")");
     ingest(d.mois.map(m => {
       const o = {mois: m.mois}; KEYS.forEach(k => o[k] = (m[k] == null ? null : m[k])); return o;
     }), [], "les données en ligne (mise à jour du " + d.miseAJour + ")");

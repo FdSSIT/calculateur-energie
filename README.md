@@ -6,14 +6,20 @@ Bilingue FR / NL. Conçu pour être intégré en iframe dans une page du site.
 
 ## Contenu du dépôt
 
+Les prix vivent dans un **dépôt séparé**, `calculateur-energie-donnees`, pour que la
+personne qui encode puisse les mettre à jour sans avoir accès au code de l'outil.
+Les deux dépôts sont servis par la même adresse, donc le calculateur lit son voisin
+sans aucune configuration réseau.
+
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Le calculateur public. C'est la page que l'iframe charge. |
-| `donnees.json` | Les prix mensuels. **Seul fichier à remplacer lors d'une mise à jour.** |
 | `fonts/` | La police Oxygen (SIL Open Font License), servie depuis ce dépôt. |
 | `encodage/index.html` | Page d'encodage, à adresse séparée. Lit le classeur Excel et produit `donnees.json`. |
 | `encodage/vendor/xlsx-lite.js` | Lecteur/écrivain de fichiers Excel écrit pour ce projet, sans dépendance. |
-| `Modele-donnees-energie.xlsx` | Le modèle de classeur, pré-rempli avec l'historique. |
+
+Dans le dépôt `calculateur-energie-donnees` : `donnees.json` (les prix lus par
+l'outil) et `Modele-donnees-energie.xlsx` (le classeur de travail).
 
 ## Ce que les pages font — et ne font pas
 
@@ -103,7 +109,8 @@ Adresse de la page d'encodage : la même, suivie de `/encodage/`.
 2. Ouvrir la page `/encodage/`, y déposer le classeur.
 3. Vérifier les signalements affichés, corriger si nécessaire.
 4. Cliquer sur **Télécharger `donnees.json`**.
-5. Déposer ce fichier dans le dépôt GitHub, à la racine, en remplaçant l'ancien.
+5. Déposer ce fichier dans le dépôt **`calculateur-energie-donnees`**, à la racine,
+   en remplaçant l'ancien.
 
 Le calculateur affiche les nouvelles valeurs au rafraîchissement suivant.
 Une procédure détaillée pas à pas existe par ailleurs, destinée à la personne qui encode.
@@ -125,6 +132,16 @@ Une ligne par mois, dans cet ordre de colonnes :
 
 Une cellule vide est admise : le mois est alors signalé comme non couvert
 dans le calculateur, au lieu d'être compté dans la moyenne.
+
+## Si le dépôt de données devient inaccessible
+
+Le calculateur essaie successivement : le dépôt de données, puis un `donnees.json`
+local s'il existe, puis une copie de secours figée à l'intérieur de `index.html`.
+Dans ce dernier cas, la ligne « Données mises à jour le… » passe en orange et
+signale que les données peuvent être dépassées. L'outil reste utilisable.
+
+Cette copie de secours ne se met pas à jour toute seule : elle date de la dernière
+livraison du code. C'est voulu — elle sert de filet, pas de source.
 
 ## Méthode de calcul
 

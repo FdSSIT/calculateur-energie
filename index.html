@@ -274,6 +274,7 @@ const T = {
   title:"Calculateur de prix moyen de l'énergie – Bruxelles",
   lede:"Prix moyens de l'électricité, du gaz et du mazout à Bruxelles, pour les clients résidentiels.",
   maj:d=>"Données mises à jour le "+d,
+  majSecours:"source de secours, données peut-être dépassées",
   s1:"Séries", s1hint:"Cochez ce que vous voulez voir. Un graphique est tracé par énergie cochée.",
   s2:"Période", s2hint:"Jour de début et jour de fin. Les mois partiels comptent au prorata des jours.",
   from:"Du", to:"Au",
@@ -322,6 +323,7 @@ const T = {
   title:"Rekentool gemiddelde energieprijzen – Brussel",
   lede:"Gemiddelde prijzen voor elektriciteit, gas en stookolie in Brussel, voor residentiële klanten.",
   maj:d=>"Gegevens bijgewerkt op "+d,
+  majSecours:"noodbron, gegevens mogelijk verouderd",
   s1:"Reeksen", s1hint:"Vink aan wat u wilt zien. Er wordt één grafiek getekend per aangevinkte energievorm.",
   s2:"Periode", s2hint:"Begindag en einddag. Onvolledige maanden tellen mee naar rato van het aantal dagen.",
   from:"Van", to:"Tot",
@@ -405,14 +407,26 @@ function daysOfMonthIn(ym,from,to){
 }
 
 /* ===================== chargement ===================== */
+/* Les prix vivent dans un dépôt séparé, pour que la personne qui encode y ait accès
+   sans pouvoir toucher au code de l'outil. Les deux dépôts sont servis par la même
+   adresse, donc ce chemin relatif reste dans la même origine : rien à configurer.
+   Ordre d'essai : le dépôt de données, puis un fichier local (développement),
+   puis la copie de secours intégrée à cette page. */
+const DATA_URLS = ["../calculateur-energie-donnees/donnees.json", "donnees.json"];
+
 async function loadData(){
-  try{
-    const r=await fetch("donnees.json",{cache:"no-store"});
-    if(!r.ok) throw 0;
-    DATA=await r.json();
-  }catch(e){
-    if(!FALLBACK) throw e;
-    DATA=FALLBACK;
+  for(const u of DATA_URLS){
+    try{
+      const r=await fetch(u,{cache:"no-store"});
+      if(!r.ok) continue;
+      const j=await r.json();
+      if(!j || !Array.isArray(j.mois) || !j.mois.length) continue;
+      DATA=j; DATA.__source=u; break;
+    }catch(e){ /* source suivante */ }
+  }
+  if(!DATA){
+    if(!FALLBACK) throw new Error("aucune source de données");
+    DATA=JSON.parse(JSON.stringify(FALLBACK)); DATA.__source="embarquee";
   }
   DATA.mois.sort((a,b)=>a.mois<b.mois?-1:1);
   const f=DATA.mois[0].mois, l=DATA.mois[DATA.mois.length-1].mois;
@@ -458,7 +472,10 @@ function applyLang(){
   document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent=t()[el.dataset.t]; });
   $("#btn-fr").setAttribute("aria-pressed",LANG==="fr");
   $("#btn-nl").setAttribute("aria-pressed",LANG==="nl");
-  $("#maj").textContent=t().maj(frDate(DATA.miseAJour));
+  $("#maj").textContent=t().maj(frDate(DATA.miseAJour))
+    + (DATA.__source==="embarquee" ? " — "+t().majSecours : "");
+  $("#maj").style.color = DATA.__source==="embarquee" ? "var(--orange-dark)" : "";
+  $("#maj").style.fontWeight = DATA.__source==="embarquee" ? "700" : "";
   $("#refnote").innerHTML=esc(t().refnote)
     +'<a href="'+LINKS[LANG].ref+'" target="_blank" rel="noopener">'+esc(t().refLink)+"</a>.";
   $("#lk-comm").href=LINKS[LANG].comm;
